@@ -123,6 +123,7 @@ main{flex:1;overflow-y:auto;padding:4px 12px 14px;scrollbar-width:none}main::-we
       <button data-panel="help"><i>❓</i>遊び方</button>
     </div>
     <p class="tip">操作：画面をドラッグで移動（攻撃は自動）／右下ボタンでダッシュ。PCは WASD・矢印キー＋スペースでもOK。セーブは自動でこの端末に保存されます。</p>
+    <p class="tip" id="verTxt"></p>
   </main>
 </div>
 
@@ -166,6 +167,7 @@ main{flex:1;overflow-y:auto;padding:4px 12px 14px;scrollbar-width:none}main::-we
 
 <script>
 "use strict";
+const APP_VERSION="1.0.0"; /* 更新する時はこの数字を上げる（自動更新の検知に使う） */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rand=(a,b)=>a+Math.random()*(b-a), irand=(a,b)=>Math.floor(rand(a,b+1));
 const fmt=n=>Math.floor(n).toLocaleString("ja-JP");
@@ -228,6 +230,35 @@ if(!S.items||!S.items.length){
 function save(){try{localStorage.setItem("neon-survivor-v1",JSON.stringify(S))}catch(e){}}
 save();
 
+/* ---------- 自動更新 ----------
+   サーバー上の index.html の APP_VERSION が今より新しかったら自動でリロードする。
+   バトル中・パネル表示中は邪魔しないよう、ホームに戻った時にチェックし直す。 */
+let pendingUpdateCheck=false;
+async function checkForUpdate(){
+  if(!/^https?:$/.test(location.protocol))return;
+  if((typeof B!=="undefined"&&B&&!B.over)||$("#panelWrap").classList.contains("open")){
+    pendingUpdateCheck=true;return;
+  }
+  pendingUpdateCheck=false;
+  try{
+    const res=await fetch(location.pathname+"?update-check="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const txt=await res.text();
+    const m=txt.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+    if(!m||m[1]===APP_VERSION)return;
+    try{if(sessionStorage.getItem("ns-updated-to")===m[1])return}catch(e){} /* 更新ループ防止 */
+    toast("🔄 新しいバージョン v"+m[1]+" があるよ！更新するね");
+    setTimeout(()=>{
+      if((B&&!B.over)||$("#panelWrap").classList.contains("open")){pendingUpdateCheck=true;return}
+      try{sessionStorage.setItem("ns-updated-to",m[1])}catch(e){}
+      location.reload();
+    },900);
+  }catch(e){/* オフライン等は無視 */}
+}
+setTimeout(checkForUpdate,3000);
+setInterval(checkForUpdate,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate()});
+
 function calcStats(){
   const st={atk:14+S.up.atk*3,hp:130+S.up.hp*22,def:S.up.def*2,spd:100+S.up.spd*2.5,crit:5+S.up.crit*1.5};
   for(const slot in S.equipped){
@@ -253,6 +284,7 @@ function stageInfo(n){
 /* ---------- home ---------- */
 function renderHome(){
   const st=calcStats();
+  $("#verTxt").textContent="バージョン v"+APP_VERSION+"（自動更新ON：新しい版が出たら自動で更新されるよ）";
   $("#coins").textContent=fmt(S.coins);$("#diamonds").textContent=fmt(S.diamonds);
   $("#charLv").textContent=st.lv;$("#power").textContent=fmt(st.power);
   $("#stats").innerHTML=[["⚔️ "+st.atk,"攻撃"],["❤️ "+st.hp,"HP"],["🛡️ "+st.def,"防御"],["💨 "+Math.round(st.spd)+"%","速度"],["🎯 "+st.crit.toFixed(0)+"%","会心"]]
@@ -278,7 +310,7 @@ function openPanel(type){
   panelType=type;$("#panelWrap").classList.add("open");
   ({gacha:renderGacha,equip:renderEquip,upgrade:renderUpgrade,help:renderHelp}[type]||renderHelp)();
 }
-function closePanel(){$("#panelWrap").classList.remove("open");renderHome()}
+function closePanel(){$("#panelWrap").classList.remove("open");renderHome();checkForUpdate()}
 $("#panelClose").onclick=closePanel;
 $("#panelWrap").addEventListener("click",e=>{if(e.target.id==="panelWrap")closePanel()});
 $$(".menu button").forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
@@ -722,7 +754,7 @@ function onDeath(){
 function closeBattle(){
   $("#battle").classList.remove("open");
   $("#resultOverlay").classList.remove("open");$("#levelOverlay").classList.remove("open");
-  cancelAnimationFrame(raf);B=null;renderHome();
+  cancelAnimationFrame(raf);B=null;renderHome();checkForUpdate();
 }
 $("#quitBtn").onclick=()=>{if(B&&!B.over)finishBattle(false)};
 </script>
