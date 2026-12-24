@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NEON SURVIVOR - ステージサバイバル</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1020;--card:#171e36;--card2:#202945;--line:#33406e;--txt:#f4f6ff;--mut:#aab4d6;--gold:#ffd34d;--dia:#54e0ff;--pink:#ff5d8f;--green:#4ade80;--vio:#9b6bff}
+html,body{margin:0;height:100%;background:#070a16;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:active{transform:scale(.97)}
+#app{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(600px 340px at 50% -60px,#2b2a63,transparent),var(--bg);overflow:hidden}
+header{padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
+.logo{font-weight:900;letter-spacing:.04em;font-size:19px;line-height:1}.logo span{color:var(--dia)}
+.logo small{display:block;font-size:10px;color:var(--mut);letter-spacing:.18em;margin-top:3px}
+.res{margin-left:auto;display:flex;gap:6px}
+.pill{background:#10172e;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:4px 12px 14px;scrollbar-width:none}main::-webkit-scrollbar{display:none}
+.hero{background:linear-gradient(135deg,#232a52,#171e36 60%);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #0006}
+.avatar{width:76px;height:76px;flex:0 0 76px;border-radius:22px;background:radial-gradient(circle at 50% 32%,#ffe2b8 0 18%,transparent 19%),linear-gradient(160deg,#3b4a8f,#1b2450);display:grid;place-items:center;font-size:42px;border:2px solid #5364a8;box-shadow:inset 0 -14px 24px #0007}
+.hero h1{font-size:18px;margin:0 0 4px}.hero p{margin:0;color:var(--mut);font-size:12px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 2px;text-align:center}
+.stat b{display:block;font-size:15px}.stat span{font-size:10px;color:var(--mut)}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 8px}
+.sec h2{font-size:15px;margin:0}.sec span{font-size:11px;color:var(--mut)}
+#stages{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.stage{aspect-ratio:1;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:900;font-size:15px;position:relative}
+.stage small{display:block;font-size:9px;color:var(--mut);font-weight:700}
+.stage.sel{background:linear-gradient(145deg,#ff5d8f,#9b6bff);border-color:#ffb3c9;box-shadow:0 6px 18px #ff5d8f55}
+.stage.sel small{color:#ffe3ee}.stage.lock{opacity:.38}.stage.boss{border-color:#8a5a1d;background:#2a2113}
+.stage .clear{position:absolute;top:3px;right:5px;font-size:10px;color:var(--green)}
+.reward{margin-top:8px;background:#10172e;border:1px dashed var(--line);border-radius:14px;padding:9px 11px;font-size:12px;color:var(--mut);line-height:1.6}
+.reward b{color:var(--txt)}
+#startBtn{width:100%;margin-top:12px;padding:16px;border-radius:18px;background:linear-gradient(90deg,#ff5d8f,#ff9a3d);font-size:19px;font-weight:900;box-shadow:0 10px 24px #ff5d8f44}
+.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.menu button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 2px;font-weight:800;font-size:13px}
+.menu button i{display:block;font-style:normal;font-size:22px;margin-bottom:3px}
+.tip{color:var(--mut);font-size:11px;line-height:1.7;margin:12px 2px 0}
+/* panel */
+#panelWrap{position:fixed;inset:0;background:#05070fd9;z-index:30;display:none;align-items:flex-end;justify-content:center}
+#panelWrap.open{display:flex}
+#panel{width:min(560px,100%);max-height:88dvh;background:#141b33;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.panelHead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-14px;background:#141b33;padding:14px 0 10px;z-index:2}
+.panelHead h2{margin:0;font-size:18px}.close{background:var(--card2);border:1px solid var(--line);width:36px;height:36px;border-radius:12px;font-weight:900}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px;margin-bottom:8px}
+.row .ic{font-size:27px;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;background:#0f1630;border-radius:13px}
+.row .grow{flex:1;min-width:0}.row b{font-size:14px}.row p{margin:2px 0 0;color:var(--mut);font-size:11px;line-height:1.5}
+.act{background:linear-gradient(90deg,#2f7bff,#54e0ff);color:#04101f;font-weight:900;border-radius:12px;padding:10px 11px;font-size:12px;white-space:nowrap}
+.act.gold{background:linear-gradient(90deg,#ffd34d,#ff9a3d);color:#241300}
+.act:disabled{filter:grayscale(1);opacity:.45}
+.act.sub{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.rar{font-size:10px;font-weight:900;padding:2px 6px;border-radius:999px;vertical-align:2px;margin-left:5px}
+.N{background:#5b657d}.R{background:#2f7bff}.SR{background:#9b6bff}.SSR{background:#ff9a3d;color:#241300}.UR{background:linear-gradient(90deg,#ff5d8f,#ffd34d);color:#2b0014}
+.gachaBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.gachaBtns button{padding:15px 6px;border-radius:17px;font-weight:900;background:linear-gradient(145deg,#26336a,#171e36);border:1px solid #5364a8;line-height:1.5}
+.gachaBtns button:last-child{background:linear-gradient(145deg,#ff5d8f,#9b6bff)}
+.gachaBtns small{display:block;font-weight:700;opacity:.85}
+#gachaResult{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 3px;text-align:center;animation:pop .35s both}
+.gcard .ic{font-size:28px}.gcard b{display:block;font-size:10px;margin-top:3px;line-height:1.35;min-height:27px}.gcard span{font-size:10px;color:var(--mut)}
+@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+.note{color:var(--mut);font-size:11px;line-height:1.7}
+/* battle */
+#battle{position:fixed;inset:0;z-index:20;background:#0a0f22;display:none}
+#battle.open{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
+.hudTop{display:flex;gap:7px;align-items:center}
+.hudPill{background:#0b1020cc;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}
+#quitBtn{pointer-events:auto;margin-left:auto;background:#0b1020cc;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-weight:800;font-size:12px}
+.bar{height:13px;background:#0b1020cc;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:7px;position:relative}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4ade80,#a3e635);transition:width .15s}
+.bar span{position:absolute;inset:0;text-align:center;font-size:10px;font-weight:900;line-height:12px;text-shadow:0 1px 2px #000}
+#xpBar{height:8px}#xpBar i{background:linear-gradient(90deg,#54e0ff,#9b6bff)}#xpBar span{line-height:7px;font-size:9px}
+#bossWrap{display:none}#bossBar i{background:linear-gradient(90deg,#ff3355,#ff9a3d)}
+#dashBtn{position:absolute;right:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;background:#ff5d8fdd;border:3px solid #ffc2d4;font-weight:900;font-size:14px;box-shadow:0 8px 24px #0008}
+#dashBtn small{display:block;font-size:10px}
+.overlay{position:absolute;inset:0;background:#05070fb8;display:none;place-items:center;padding:18px;z-index:5}
+.overlay.open{display:grid}
+.sheet{width:min(480px,100%);background:#161e3a;border:1px solid var(--line);border-radius:24px;padding:20px;text-align:center;box-shadow:0 24px 60px #000a}
+.sheet h2{margin:0 0 6px;font-size:24px}.sheet p{color:var(--mut);line-height:1.7;font-size:13px}
+.choices{display:grid;gap:9px;margin-top:14px;text-align:left}
+.choice{display:flex;gap:11px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:13px}
+.choice i{font-style:normal;font-size:27px}.choice b{display:block}.choice span{color:var(--mut);font-size:12px}
+.bigBtn{width:100%;padding:15px;border-radius:16px;background:linear-gradient(90deg,#ff5d8f,#ff9a3d);font-weight:900;font-size:16px;margin-top:10px}
+.ghostBtn{width:100%;padding:13px;border-radius:16px;background:var(--card2);border:1px solid var(--line);font-weight:800;margin-top:8px}
+.resultRes{display:flex;justify-content:center;gap:9px;margin:14px 0}
+.resultRes div{background:#0f1630;border:1px solid var(--line);border-radius:16px;padding:12px 18px;font-weight:900}
+.resultRes small{display:block;color:var(--mut);font-size:10px;margin-bottom:3px}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#f4f6ff;color:#11172e;font-weight:800;font-size:13px;padding:11px 16px;border-radius:999px;z-index:60;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:380px){.stats{grid-template-columns:repeat(5,1fr)}.stat b{font-size:13px}#gachaResult{grid-template-columns:repeat(5,1fr)}.avatar{width:64px;height:64px;flex-basis:64px;font-size:36px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">NEON <span>SURVIVOR</span><small>STAGE SURVIVAL</small></div>
+    <div class="res"><div class="pill">🪙 <span id="coins">0</span></div><div class="pill">💎 <span id="diamonds">0</span></div></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="avatar">🦸</div>
+      <div>
+        <h1>サバイバー Lv.<span id="charLv">1</span></h1>
+        <p>敵を倒して生き残れ。ステージ報酬で強化して、ガチャ装備でどんどん強くなろう。</p>
+        <p style="margin-top:5px">総合戦力 <b id="power" style="color:var(--gold)">0</b></p>
+      </div>
+    </section>
+    <div class="stats" id="stats"></div>
+
+    <div class="sec"><h2>ステージ選択</h2><span id="progressTxt"></span></div>
+    <div id="stages"></div>
+    <div class="reward" id="rewardTxt"></div>
+    <button id="startBtn">▶ ステージ <span id="startStage">1</span> に出撃</button>
+
+    <div class="menu">
+      <button data-panel="gacha"><i>🎰</i>ガチャ</button>
+      <button data-panel="equip"><i>🛡️</i>装備</button>
+      <button data-panel="upgrade"><i>⬆️</i>キャラ強化</button>
+      <button data-panel="help"><i>❓</i>遊び方</button>
+    </div>
+    <p class="tip">操作：画面をドラッグで移動（攻撃は自動）／右下ボタンでダッシュ。PCは WASD・矢印キー＋スペースでもOK。セーブは自動でこの端末に保存されます。</p>
+  </main>
+</div>
+
+<div id="panelWrap"><div id="panel">
+  <div class="panelHead"><h2 id="panelTitle"></h2><button class="close" id="panelClose">✕</button></div>
+  <div id="panelBody"></div>
+</div></div>
+
+<div id="battle">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="hudTop">
+      <div class="hudPill" id="hudStage">STAGE 1</div>
+      <div class="hudPill" id="hudTime">0:40</div>
+      <div class="hudPill" id="hudKills">💀 0</div>
+      <button id="quitBtn">やめる</button>
+    </div>
+    <div class="bar" id="hpBar"><i></i><span></span></div>
+    <div class="bar" id="xpBar"><i></i><span></span></div>
+    <div id="bossWrap"><div class="bar" id="bossBar"><i></i><span>👑 BOSS</span></div></div>
+  </div>
+  <button id="dashBtn">💨<small>ダッシュ</small></button>
+
+  <div class="overlay" id="levelOverlay"><div class="sheet">
+    <h2>⭐ レベルアップ！</h2><p>強化を1つ選んでね</p>
+    <div class="choices" id="choices"></div>
+  </div></div>
+
+  <div class="overlay" id="resultOverlay"><div class="sheet">
+    <h2 id="resultTitle"></h2><p id="resultTxt"></p>
+    <div class="resultRes">
+      <div><small>コイン</small>🪙 +<span id="resCoins">0</span></div>
+      <div><small>ダイヤ</small>💎 +<span id="resDia">0</span></div>
+    </div>
+    <button class="bigBtn" id="resultMain">ホームへ</button>
+    <button class="ghostBtn" id="resultSub" style="display:none"></button>
+  </div></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rand=(a,b)=>a+Math.random()*(b-a), irand=(a,b)=>Math.floor(rand(a,b+1));
+const fmt=n=>Math.floor(n).toLocaleString("ja-JP");
+let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
+
+/* ---------- data ---------- */
+const MAX_STAGE=30;
+const SLOTS={weapon:{name:"武器",icon:"⚔️"},armor:{name:"防具",icon:"🛡️"},boots:{name:"靴",icon:"👢"},charm:{name:"お守り",icon:"🔮"}};
+const RARITIES=[
+ {id:"N",rate:52,base:6,color:"#9aa5bd"},
+ {id:"R",rate:30,base:11,color:"#54a8ff"},
+ {id:"SR",rate:12,base:18,color:"#b78cff"},
+ {id:"SSR",rate:5,base:30,color:"#ffb04d"},
+ {id:"UR",rate:1,base:48,color:"#ff7ab0"},
+];
+const ITEM_NAMES={
+ weapon:["木の剣","鉄の剣","炎の剣","雷鳴ブレード","ドラゴンスレイヤー","星屑の刃","虚空の大剣"],
+ armor:["布の服","革の鎧","鋼の鎧","ミスリル鎧","竜鱗の鎧","聖騎士の鎧","不滅の外套"],
+ boots:["ボロ靴","革ブーツ","疾風ブーツ","影渡りの靴","天空のブーツ","光速の靴","時を駆ける靴"],
+ charm:["石のお守り","幸運の鈴","魔力の指輪","精霊の首飾り","王家の紋章","星の心臓","世界の核"],
+};
+function makeItem(forceRarity){
+  let r=Math.random()*100,rar=RARITIES[0];
+  for(const x of RARITIES){if(r<x.rate){rar=x;break}r-=x.rate}
+  if(forceRarity)rar=RARITIES.find(x=>x.id===forceRarity);
+  const slot=Object.keys(SLOTS)[irand(0,3)];
+  const tier=RARITIES.indexOf(rar);
+  const names=ITEM_NAMES[slot];
+  const name=names[clamp(tier+irand(0,1),0,names.length-1)];
+  const v=rar.base*rand(.9,1.2), st={atk:0,hp:0,def:0,spd:0,crit:0};
+  if(slot==="weapon"){st.atk=Math.round(v);st.crit=+(tier*1.2).toFixed(1)}
+  if(slot==="armor"){st.hp=Math.round(v*7);st.def=Math.round(v*.45)}
+  if(slot==="boots"){st.spd=+(v*.22).toFixed(1);st.hp=Math.round(v*3)}
+  if(slot==="charm"){st.atk=Math.round(v*.55);st.crit=+(2+tier*2.2).toFixed(1);st.hp=Math.round(v*2)}
+  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),slot,rarity:rar.id,name,lv:1,stats:st};
+}
+function itemStats(it){const m=1+(it.lv-1)*.14,o={};for(const k in it.stats)o[k]=it.stats[k]*m;return o}
+function itemPower(it){const s=itemStats(it);return Math.round(s.atk*6+s.hp*.55+s.def*7+s.spd*9+s.crit*5)}
+function statText(s){
+  const p=[];if(s.atk)p.push("攻撃+"+Math.round(s.atk));if(s.hp)p.push("HP+"+Math.round(s.hp));
+  if(s.def)p.push("防御+"+Math.round(s.def));if(s.spd)p.push("速度+"+s.spd.toFixed(1)+"%");
+  if(s.crit)p.push("会心+"+s.crit.toFixed(1)+"%");return p.join(" / ")||"なし";
+}
+
+const defaultSave=()=>({
+  coins:600,diamonds:90,unlocked:1,cleared:{},selected:1,
+  up:{atk:0,hp:0,def:0,spd:0,crit:0},
+  items:[],equipped:{},gachaCount:0,
+});
+let S;
+try{S=JSON.parse(localStorage.getItem("neon-survivor-v1"))||defaultSave()}catch(e){S=defaultSave()}
+if(!S.items||!S.items.length){
+  for(const slot of Object.keys(SLOTS)){
+    const it=makeItem("N");it.slot=slot;
+    it.name=ITEM_NAMES[slot][0];
+    it.stats={atk:slot==="weapon"?6:slot==="charm"?3:0,hp:slot==="armor"?42:slot==="boots"?18:slot==="charm"?12:0,def:slot==="armor"?3:0,spd:slot==="boots"?1.3:0,crit:slot==="charm"?2:0};
+    S.items.push(it);S.equipped[slot]=it.id;
+  }
+}
+function save(){try{localStorage.setItem("neon-survivor-v1",JSON.stringify(S))}catch(e){}}
+save();
+
+function calcStats(){
+  const st={atk:14+S.up.atk*3,hp:130+S.up.hp*22,def:S.up.def*2,spd:100+S.up.spd*2.5,crit:5+S.up.crit*1.5};
+  for(const slot in S.equipped){
+    const it=S.items.find(i=>i.id===S.equipped[slot]);if(!it)continue;
+    const s=itemStats(it);st.atk+=s.atk;st.hp+=s.hp;st.def+=s.def;st.spd+=s.spd;st.crit+=s.crit;
+  }
+  st.atk=Math.round(st.atk);st.hp=Math.round(st.hp);st.def=Math.round(st.def);
+  st.power=Math.round(st.atk*6+st.hp*.55+st.def*7+(st.spd-100)*9+st.crit*5);
+  st.lv=1+Object.values(S.up).reduce((a,b)=>a+b,0);
+  return st;
+}
+function stageInfo(n){
+  const boss=n%5===0;
+  return{n,boss,duration:boss?45:40,
+    enemyHp:Math.round(20*Math.pow(1.27,n-1)),
+    enemyDmg:Math.round(7*Math.pow(1.16,n-1)),
+    bossHp:Math.round(380*Math.pow(1.30,n-1)),
+    coins:Math.round((110+n*38)*(boss?1.7:1)),
+    diamonds:Math.round((5+Math.ceil(n/2))*(boss?2:1)),
+    firstDia:boss?40:20};
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const st=calcStats();
+  $("#coins").textContent=fmt(S.coins);$("#diamonds").textContent=fmt(S.diamonds);
+  $("#charLv").textContent=st.lv;$("#power").textContent=fmt(st.power);
+  $("#stats").innerHTML=[["⚔️ "+st.atk,"攻撃"],["❤️ "+st.hp,"HP"],["🛡️ "+st.def,"防御"],["💨 "+Math.round(st.spd)+"%","速度"],["🎯 "+st.crit.toFixed(0)+"%","会心"]]
+    .map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+  $("#progressTxt").textContent=`クリア ${Object.keys(S.cleared).length} / ${MAX_STAGE}`;
+  $("#stages").innerHTML=Array.from({length:MAX_STAGE},(_,i)=>i+1).map(n=>{
+    const lock=n>S.unlocked,boss=n%5===0;
+    return`<button class="stage ${n===S.selected?"sel":""} ${lock?"lock":""} ${boss?"boss":""}" data-stage="${n}" ${lock?"disabled":""}>
+      ${S.cleared[n]?'<span class="clear">✔</span>':""}${lock?"🔒":n}<small>${boss?"BOSS":"STAGE"}</small></button>`;
+  }).join("");
+  $$("#stages .stage").forEach(b=>b.onclick=()=>{S.selected=+b.dataset.stage;save();renderHome()});
+  const info=stageInfo(S.selected);
+  $("#startStage").textContent=S.selected;
+  $("#rewardTxt").innerHTML=`<b>ステージ${info.n}${info.boss?" 👑ボスステージ":""}</b>　制限時間 ${info.duration}秒＋ボス討伐<br>
+    クリア報酬：🪙 <b>${fmt(info.coins)}</b>　💎 <b>${info.diamonds}</b>${S.cleared[info.n]?"":`　<span style="color:var(--gold)">初回クリアで 💎+${info.firstDia} ボーナス！</span>`}<br>
+    敵の強さ目安：HP ${fmt(info.enemyHp)} / ボスHP ${fmt(info.bossHp)}`;
+}
+renderHome();
+
+/* ---------- panels ---------- */
+let panelType="";
+function openPanel(type){
+  panelType=type;$("#panelWrap").classList.add("open");
+  ({gacha:renderGacha,equip:renderEquip,upgrade:renderUpgrade,help:renderHelp}[type]||renderHelp)();
+}
+function closePanel(){$("#panelWrap").classList.remove("open");renderHome()}
+$("#panelClose").onclick=closePanel;
+$("#panelWrap").addEventListener("click",e=>{if(e.target.id==="panelWrap")closePanel()});
+$$(".menu button").forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
+
+function renderGacha(result){
+  $("#panelTitle").textContent="🎰 装備ガチャ";
+  $("#panelBody").innerHTML=`
+    <p class="note">武器・防具・靴・お守りがランダムで出るよ。出た装備は「装備」画面で付け替え＆コインで強化できる。<br>
+    確率：N 52% / R 30% / SR 12% / SSR 5% / <b style="color:var(--pink)">UR 1%</b>　（10連はSR以上1個確定）<br>
+    所持：💎 ${fmt(S.diamonds)}　🪙 ${fmt(S.coins)}　通算 ${S.gachaCount}回</p>
+    <div class="gachaBtns">
+      <button id="g1">1回引く<small>💎 30</small></button>
+      <button id="g10">10連引く<small>💎 270（SR以上確定）</small></button>
+    </div>
+    <div id="gachaResult">${result?result.map((it,i)=>`
+      <div class="gcard" style="animation-delay:${i*0.06}s;border-color:${RARITIES.find(r=>r.id===it.rarity).color}">
+        <div class="ic">${SLOTS[it.slot].icon}</div>
+        <span class="rar ${it.rarity}">${it.rarity}</span>
+        <b>${it.name}</b><span>${statText(it.stats)}</span>
+      </div>`).join(""):'<p class="note" style="grid-column:1/-1;text-align:center;padding:18px">引くとここに結果が出るよ ✨</p>'}</div>
+    ${result?'<button class="bigBtn" id="goEquip">装備画面で付ける →</button>':""}`;
+  $("#g1").onclick=()=>pullGacha(1);
+  $("#g10").onclick=()=>pullGacha(10);
+  const ge=$("#goEquip");if(ge)ge.onclick=()=>openPanel("equip");
+}
+function pullGacha(count){
+  const cost=count===10?270:30;
+  if(S.diamonds<cost){toast("💎 ダイヤが足りない！ステージをクリアして集めよう");return}
+  S.diamonds-=cost;S.gachaCount+=count;
+  const got=Array.from({length:count},()=>makeItem());
+  if(count===10&&!got.some(i=>["SR","SSR","UR"].includes(i.rarity)))got[9]=makeItem(Math.random()<.18?"SSR":"SR");
+  S.items.push(...got);save();renderHome();renderGacha(got);
+  const best=got.some(i=>i.rarity==="UR")?"🌈 URが出た！！":got.some(i=>i.rarity==="SSR")?"🔥 SSRが出た！":null;
+  if(best)toast(best);
+}
+
+function renderEquip(){
+  $("#panelTitle").textContent="🛡️ 装備";
+  const sorted=[...S.items].sort((a,b)=>itemPower(b)-itemPower(a));
+  $("#panelBody").innerHTML=`
+    <p class="note">所持装備 ${S.items.length}個。強い順に並んでるよ。「最強装備」ボタンで一括装着もできる。強化はコイン🪙でレベルアップ（能力+14%/Lv）。</p>
+    <button class="bigBtn" id="equipBest" style="margin:4px 0 12px">✨ 最強装備を一括装着</button>
+    ${sorted.map(it=>{
+      const equipped=S.equipped[it.slot]===it.id;
+      const cost=Math.round(55*Math.pow(1.5,it.lv-1)*(1+RARITIES.findIndex(r=>r.id===it.rarity)*.7));
+      return`<div class="row" style="${equipped?"border-color:var(--gold)":""}">
+        <div class="ic">${SLOTS[it.slot].icon}</div>
+        <div class="grow"><b>${it.name}</b><span class="rar ${it.rarity}">${it.rarity}</span>
+          <p>${SLOTS[it.slot].name} Lv.${it.lv}　戦力 ${fmt(itemPower(it))}<br>${statText(itemStats(it))}</p></div>
+        <div style="display:grid;gap:6px">
+          <button class="act ${equipped?"sub":""}" data-equip="${it.id}" ${equipped?"disabled":""}>${equipped?"装着中":"装着"}</button>
+          <button class="act gold" data-enh="${it.id}" data-cost="${cost}" ${S.coins<cost?"disabled":""}>強化 🪙${fmt(cost)}</button>
+        </div></div>`;
+    }).join("")}`;
+  $("#equipBest").onclick=()=>{
+    for(const slot of Object.keys(SLOTS)){
+      const best=S.items.filter(i=>i.slot===slot).sort((a,b)=>itemPower(b)-itemPower(a))[0];
+      if(best)S.equipped[slot]=best.id;
+    }
+    save();renderHome();renderEquip();toast("✨ 最強装備を装着した！");
+  };
+  $$("[data-equip]").forEach(b=>b.onclick=()=>{
+    const it=S.items.find(i=>i.id===b.dataset.equip);S.equipped[it.slot]=it.id;save();renderHome();renderEquip();
+  });
+  $$("[data-enh]").forEach(b=>b.onclick=()=>{
+    const cost=+b.dataset.cost;if(S.coins<cost)return;
+    S.coins-=cost;S.items.find(i=>i.id===b.dataset.enh).lv++;save();renderHome();renderEquip();toast("⬆️ 装備レベルアップ！");
+  });
+}
+
+const UPGRADES=[
+ {key:"atk",icon:"⚔️",name:"攻撃力",desc:"攻撃 +3"},
+ {key:"hp",icon:"❤️",name:"体力",desc:"HP +22"},
+ {key:"def",icon:"🛡️",name:"防御力",desc:"防御 +2（受けるダメージ軽減）"},
+ {key:"spd",icon:"💨",name:"移動速度",desc:"速度 +2.5%"},
+ {key:"crit",icon:"🎯",name:"会心率",desc:"会心 +1.5%（会心は2倍ダメージ）"},
+];
+function renderUpgrade(){
+  $("#panelTitle").textContent="⬆️ キャラ強化";
+  const st=calcStats();
+  $("#panelBody").innerHTML=`
+    <p class="note">ステージ報酬のコイン🪙でキャラ自体を永久強化できる。現在の戦力 <b style="color:var(--gold)">${fmt(st.power)}</b>／所持 🪙 ${fmt(S.coins)}</p>
+    ${UPGRADES.map(u=>{
+      const lv=S.up[u.key],cost=Math.round(80*Math.pow(1.55,lv));
+      return`<div class="row"><div class="ic">${u.icon}</div>
+        <div class="grow"><b>${u.name} Lv.${lv}</b><p>${u.desc}</p></div>
+        <button class="act gold" data-up="${u.key}" data-cost="${cost}" ${S.coins<cost?"disabled":""}>強化 🪙${fmt(cost)}</button></div>`;
+    }).join("")}
+    <p class="note">💎 ダイヤの使い道：ガチャ／バトルで倒れた時の復活（💎10）。ステージを進めるほど報酬が増えるよ。</p>`;
+  $$("[data-up]").forEach(b=>b.onclick=()=>{
+    const cost=+b.dataset.cost;if(S.coins<cost)return;
+    S.coins-=cost;S.up[b.dataset.up]++;save();renderHome();renderUpgrade();toast("⬆️ 強くなった！");
+  });
+}
+
+function renderHelp(){
+  $("#panelTitle").textContent="❓ 遊び方";
+  $("#panelBody").innerHTML=`<div class="note" style="font-size:13px">
+    <p>🎯 <b style="color:var(--txt)">目的</b><br>制限時間を生き残って、最後に出るボスを倒すとステージクリア。次のステージが解放されるよ（全${MAX_STAGE}ステージ、5の倍数はボスステージ）。</p>
+    <p>🕹️ <b style="color:var(--txt)">操作</b><br>画面ドラッグで移動、攻撃は一番近い敵へ自動。右下ボタンでダッシュ（無敵時間あり）。PCは WASD／矢印＋スペース。</p>
+    <p>⭐ <b style="color:var(--txt)">バトル中レベルアップ</b><br>敵が落とす💠を集めるとレベルアップして、3択から強化を選べる（連射・弾数・回復など）。</p>
+    <p>🪙💎 <b style="color:var(--txt)">報酬と強化</b><br>クリアでコインとダイヤ獲得。コインはキャラ強化と装備強化、ダイヤは装備ガチャと復活に使える。負けても倒した分だけコインはもらえるよ。</p>
+    <p>🔁 <b style="color:var(--txt)">周回</b><br>クリア済みステージも何度でも遊べて報酬ももらえる。詰まったら前のステージで稼いで強化しよう。</p>
+  </div>`;
+}
+
+/* ---------- battle ---------- */
+const cv=$("#cv"),ctx=cv.getContext("2d");
+let B=null,raf=null,lastT=0;
+const ENEMY_TYPES=[
+ {icon:"🟢",hp:1,spd:62,dmg:1,r:17,xp:1},
+ {icon:"🦇",hp:.55,spd:112,dmg:.8,r:14,xp:1},
+ {icon:"💀",hp:2.6,spd:44,dmg:1.5,r:20,xp:3},
+ {icon:"👹",hp:4.5,spd:38,dmg:2.1,r:25,xp:6},
+];
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize",()=>{if(B)resize()});
+
+function startBattle(){
+  const info=stageInfo(S.selected),st=calcStats();
+  B={info,over:false,paused:false,time:0,kills:0,coinsGot:0,revived:false,bossSpawned:false,boss:null,
+     spawnT:0,fireT:0,shake:0,
+     p:{x:innerWidth/2,y:innerHeight/2,r:19,hp:st.hp,maxHp:st.hp,atk:st.atk,def:st.def,
+        spd:215*st.spd/100,crit:st.crit,fireRate:2.3,shots:1,pierce:0,magnet:85,regen:0,
+        lv:1,xp:0,xpNext:6,invuln:0,dashT:0,dashCd:0,face:1},
+     enemies:[],bullets:[],gems:[],parts:[],texts:[],
+     joy:{active:false,id:null,ox:0,oy:0,dx:0,dy:0},keys:{}};
+  $("#battle").classList.add("open");
+  $("#resultOverlay").classList.remove("open");$("#levelOverlay").classList.remove("open");
+  $("#bossWrap").style.display="none";
+  $("#hudStage").textContent="STAGE "+info.n+(info.boss?" 👑":"");
+  resize();lastT=performance.now();
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+$("#startBtn").onclick=startBattle;
+
+function spawnEnemy(boss){
+  const info=B.info,W=innerWidth,H=innerHeight;
+  const side=irand(0,3);let x,y;
+  if(side===0){x=rand(0,W);y=-40}else if(side===1){x=rand(0,W);y=H+40}
+  else if(side===2){x=-40;y=rand(0,H)}else{x=W+40;y=rand(0,H)}
+  const t=boss?null:ENEMY_TYPES[weightedType()];
+  const e=boss
+    ?{x:W/2,y:-70,r:46,icon:"👑",hp:info.bossHp,maxHp:info.bossHp,spd:52,dmg:info.enemyDmg*2.6,xp:30,boss:true,touchT:0,wob:rand(0,6)}
+    :{x,y,r:t.r,icon:t.icon,hp:info.enemyHp*t.hp,maxHp:info.enemyHp*t.hp,spd:t.spd*rand(.85,1.15),
+      dmg:info.enemyDmg*t.dmg,xp:t.xp,boss:false,touchT:0,wob:rand(0,6)};
+  B.enemies.push(e);if(boss){B.boss=e;$("#bossWrap").style.display="block";addText(W/2,120,"👑 BOSS 出現！","#ffd34d",26)}
+}
+function weightedType(){
+  const n=B.info.n,r=Math.random();
+  if(n>=4&&r<.07)return 3;
+  if(n>=2&&r<.24)return 2;
+  if(r<.52)return 1;
+  return 0;
+}
+function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color:color||"#fff",size:size||14,life:.8})}
+function burst(x,y,color,n){for(let i=0;i<(n||8);i++){const a=rand(0,6.28),s=rand(40,190);
+  B.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.25,.55),color,r:rand(2,4.5)})}}
+
+function loop(now){
+  if(!B)return;
+  const dt=Math.min(.033,(now-lastT)/1000);lastT=now;
+  if(!B.paused&&!B.over)update(dt);
+  draw();
+  if(!B.over||B.paused)raf=requestAnimationFrame(loop);
+}
+function update(dt){
+  const p=B.p,W=innerWidth,H=innerHeight;
+  B.time+=dt;
+  /* move */
+  let mx=0,my=0;
+  if(B.joy.active&&(Math.abs(B.joy.dx)>6||Math.abs(B.joy.dy)>6)){
+    const len=Math.hypot(B.joy.dx,B.joy.dy),m=Math.min(1,len/55);
+    mx=B.joy.dx/len*m;my=B.joy.dy/len*m;
+  }
+  if(B.keys.left)mx-=1;if(B.keys.right)mx+=1;if(B.keys.up)my-=1;if(B.keys.down)my+=1;
+  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+  if(mx)p.face=mx>0?1:-1;
+  p.dashCd=Math.max(0,p.dashCd-dt);p.invuln=Math.max(0,p.invuln-dt);
+  const dashing=p.dashT>0;p.dashT=Math.max(0,p.dashT-dt);
+  const spd=p.spd*(dashing?3.1:1);
+  if(dashing&&(mx||my)){p.x+=mx*spd*dt;p.y+=my*spd*dt;burst(p.x,p.y,"#54e0ff",2)}
+  else{p.x+=mx*spd*dt;p.y+=my*spd*dt}
+  p.x=clamp(p.x,p.r,W-p.r);p.y=clamp(p.y,p.r+70,H-p.r);
+  if(p.regen)p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
+
+  /* spawn */
+  if(!B.bossSpawned){
+    B.spawnT-=dt;
+    const interval=clamp(.95-B.time*.012,.34,.95)/(B.info.boss?1.25:1);
+    if(B.spawnT<=0&&B.enemies.length<70){spawnEnemy(false);if(B.time>18&&Math.random()<.5)spawnEnemy(false);B.spawnT=interval}
+    if(B.time>=B.info.duration){B.bossSpawned=true;spawnEnemy(true)}
+  }else if(B.boss&&Math.random()<dt*.22&&B.enemies.length<26)spawnEnemy(false);
+
+  /* fire */
+  B.fireT-=dt;
+  let target=null,best=1e9;
+  for(const e of B.enemies){const d=(e.x-p.x)**2+(e.y-p.y)**2;if(d<best){best=d;target=e}}
+  /* ボス戦では、すぐ近くの敵がいなければボスを優先して狙う */
+  if(B.boss&&B.boss.hp>0&&best>110*110)target=B.boss;
+  if(target&&B.fireT<=0){
+    B.fireT=1/p.fireRate;
+    const base=Math.atan2(target.y-p.y,target.x-p.x);
+    for(let i=0;i<p.shots;i++){
+      const a=base+(i-(p.shots-1)/2)*.16;
+      B.bullets.push({x:p.x,y:p.y-6,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:5,pierce:p.pierce,hit:new Set()});
+    }
+  }
+  /* bullets */
+  for(const b of B.bullets){
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    for(const e of B.enemies){
+      if(e.hp<=0||b.hit.has(e))continue;
+      if((e.x-b.x)**2+(e.y-b.y)**2<(e.r+b.r)**2){
+        b.hit.add(e);
+        const crit=Math.random()*100<p.crit;
+        const dmg=p.atk*rand(.9,1.1)*(crit?2:1);
+        e.hp-=dmg;addText(e.x+rand(-8,8),e.y-e.r-4,Math.round(dmg),crit?"#ffd34d":"#fff",crit?19:13);
+        burst(b.x,b.y,crit?"#ffd34d":"#9be7ff",3);
+        if(e.hp<=0)killEnemy(e);
+        if(b.hit.size>b.pierce){b.dead=true;break}
+      }
+    }
+    if(b.x<-30||b.x>W+30||b.y<-30||b.y>H+30)b.dead=true;
+  }
+  B.bullets=B.bullets.filter(b=>!b.dead);
+  B.enemies=B.enemies.filter(e=>e.hp>0);
+
+  /* enemies move + touch */
+  for(const e of B.enemies){
+    const a=Math.atan2(p.y-e.y,p.x-e.x);
+    e.wob+=dt*6;
+    e.x+=Math.cos(a)*e.spd*dt;e.y+=Math.sin(a)*e.spd*dt+Math.sin(e.wob)*14*dt;
+    e.touchT=Math.max(0,e.touchT-dt);
+    if((e.x-p.x)**2+(e.y-p.y)**2<(e.r+p.r-4)**2&&e.touchT<=0&&p.invuln<=0&&!dashing){
+      e.touchT=.7;p.invuln=.35;
+      const dmg=Math.max(1,Math.round(e.dmg-p.def*.55));
+      p.hp-=dmg;B.shake=7;addText(p.x,p.y-32,"-"+dmg,"#ff7a93",17);burst(p.x,p.y,"#ff5d8f",8);
+      if(p.hp<=0){p.hp=0;return onDeath()}
+    }
+  }
+  /* gems */
+  for(const g of B.gems){
+    const d=Math.hypot(p.x-g.x,p.y-g.y);
+    if(d<p.magnet){const a=Math.atan2(p.y-g.y,p.x-g.x),s=clamp(520-d*3,180,520);g.x+=Math.cos(a)*s*dt;g.y+=Math.sin(a)*s*dt}
+    if(d<p.r+10){g.dead=true;gainXp(g.xp)}
+  }
+  B.gems=B.gems.filter(g=>!g.dead);
+  for(const pt of B.parts){pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vx*=.9;pt.vy*=.9;pt.life-=dt}
+  B.parts=B.parts.filter(pt=>pt.life>0);
+  for(const t of B.texts){t.y-=42*dt;t.life-=dt}
+  B.texts=B.texts.filter(t=>t.life>0);
+  B.shake=Math.max(0,B.shake-dt*26);
+  updateHud();
+}
+function killEnemy(e){
+  B.kills++;B.coinsGot+=e.boss?0:irand(1,3);
+  burst(e.x,e.y,e.boss?"#ffd34d":"#7CFC9B",e.boss?42:10);
+  if(e.boss){B.shake=12;return onClear()}
+  B.gems.push({x:e.x+rand(-8,8),y:e.y+rand(-8,8),xp:e.xp});
+  if(Math.random()<.06)B.gems.push({x:e.x,y:e.y,xp:0,heal:true});
+}
+function gainXp(xp){
+  const p=B.p;
+  if(xp===0){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.12);addText(p.x,p.y-34,"❤️ 回復","#4ade80",16);return}
+  p.xp+=xp;
+  if(p.xp>=p.xpNext&&!B.over){p.xp-=p.xpNext;p.lv++;p.xpNext=Math.round(p.xpNext*1.45+3);showLevelUp()}
+}
+const SKILLS=[
+ {icon:"⚔️",name:"攻撃アップ",desc:"攻撃力 +25%",apply:p=>p.atk*=1.25},
+ {icon:"🔥",name:"連射アップ",desc:"攻撃速度 +22%",apply:p=>p.fireRate*=1.22},
+ {icon:"✨",name:"弾数アップ",desc:"弾が1発増える",apply:p=>p.shots=Math.min(6,p.shots+1)},
+ {icon:"🏹",name:"貫通弾",desc:"弾が敵を1体貫通する",apply:p=>p.pierce++},
+ {icon:"❤️",name:"最大HPアップ",desc:"最大HP +30＆30回復",apply:p=>{p.maxHp+=30;p.hp=Math.min(p.maxHp,p.hp+30)}},
+ {icon:"💨",name:"速度アップ",desc:"移動速度 +12%",apply:p=>p.spd*=1.12},
+ {icon:"🧲",name:"磁石",desc:"💠を吸い寄せる範囲が広がる",apply:p=>p.magnet+=55},
+ {icon:"🌿",name:"自動回復",desc:"毎秒 HP +1.2 回復",apply:p=>p.regen+=1.2},
+ {icon:"🎯",name:"会心アップ",desc:"会心率 +8%",apply:p=>p.crit+=8},
+ {icon:"🛡️",name:"防御アップ",desc:"防御 +4",apply:p=>p.def+=4},
+];
+function showLevelUp(){
+  B.paused=true;
+  const picks=[...SKILLS].sort(()=>Math.random()-.5).slice(0,3);
+  $("#choices").innerHTML=picks.map((s,i)=>`<button class="choice" data-i="${i}"><i>${s.icon}</i><span><b>${s.name}</b><span>${s.desc}</span></span></button>`).join("");
+  $("#levelOverlay").classList.add("open");
+  $$("#choices .choice").forEach(b=>b.onclick=()=>{
+    picks[+b.dataset.i].apply(B.p);
+    $("#levelOverlay").classList.remove("open");B.paused=false;lastT=performance.now();
+    addText(B.p.x,B.p.y-40,"⭐ Lv."+B.p.lv,"#ffd34d",20);
+  });
+}
+function updateHud(){
+  const p=B.p;
+  $("#hudTime").textContent=B.bossSpawned?"👑 ボス討伐！":"⏱ "+Math.max(0,Math.ceil(B.info.duration-B.time));
+  $("#hudKills").textContent="💀 "+B.kills;
+  const hp=$("#hpBar");hp.querySelector("i").style.width=clamp(p.hp/p.maxHp*100,0,100)+"%";
+  hp.querySelector("span").textContent=`❤️ ${Math.ceil(p.hp)} / ${p.maxHp}`;
+  const xp=$("#xpBar");xp.querySelector("i").style.width=clamp(p.xp/p.xpNext*100,0,100)+"%";
+  xp.querySelector("span").textContent=`Lv.${p.lv}`;
+  if(B.boss){$("#bossBar i").style.width=clamp(B.boss.hp/B.boss.maxHp*100,0,100)+"%"}
+  $("#dashBtn").style.opacity=p.dashCd>0?.45:1;
+}
+function draw(){
+  const W=innerWidth,H=innerHeight,p=B.p;
+  ctx.save();
+  if(B.shake)ctx.translate(rand(-B.shake,B.shake),rand(-B.shake,B.shake));
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#141b3d");g.addColorStop(1,"#0a0f22");
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.strokeStyle="#ffffff10";ctx.lineWidth=1;
+  const off=(B.time*8)%44;
+  for(let x=-44+off;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=-44+off;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  /* gems */
+  for(const gem of B.gems){
+    ctx.font="15px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(gem.heal?"❤️":"💠",gem.x,gem.y+Math.sin(B.time*5+gem.x)*2);
+  }
+  /* enemies */
+  for(const e of B.enemies){
+    ctx.beginPath();ctx.fillStyle="#0008";ctx.ellipse(e.x,e.y+e.r*.75,e.r*.8,e.r*.32,0,0,6.29);ctx.fill();
+    ctx.font=(e.r*1.75)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(e.icon,e.x,e.y+Math.sin(e.wob)*2);
+    if(e.hp<e.maxHp&&!e.boss){
+      ctx.fillStyle="#000a";ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2,4);
+      ctx.fillStyle="#4ade80";ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2*clamp(e.hp/e.maxHp,0,1),4);
+    }
+  }
+  /* bullets */
+  for(const b of B.bullets){
+    ctx.beginPath();ctx.fillStyle="#aee9ff";ctx.shadowColor="#54e0ff";ctx.shadowBlur=10;
+    ctx.arc(b.x,b.y,b.r,0,6.29);ctx.fill();ctx.shadowBlur=0;
+  }
+  /* player */
+  if(!(p.invuln>0&&Math.floor(B.time*16)%2===0)){
+    ctx.beginPath();ctx.fillStyle="#0008";ctx.ellipse(p.x,p.y+17,17,7,0,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.strokeStyle="#54e0ff88";ctx.lineWidth=2;ctx.arc(p.x,p.y,p.r+5+Math.sin(B.time*4)*1.5,0,6.29);ctx.stroke();
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.face,1);
+    ctx.font="38px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🦸",0,0);ctx.restore();
+  }
+  /* particles & texts */
+  for(const pt of B.parts){ctx.globalAlpha=clamp(pt.life*2,0,1);ctx.beginPath();ctx.fillStyle=pt.color;ctx.arc(pt.x,pt.y,pt.r,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;
+  for(const t of B.texts){
+    ctx.globalAlpha=clamp(t.life*1.6,0,1);ctx.font=`900 ${t.size}px sans-serif`;
+    ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#000a";
+    ctx.strokeText(t.txt,t.x,t.y);ctx.fillStyle=t.color;ctx.fillText(t.txt,t.x,t.y);
+  }
+  ctx.globalAlpha=1;
+  /* joystick */
+  if(B.joy.active){
+    ctx.beginPath();ctx.fillStyle="#ffffff18";ctx.arc(B.joy.ox,B.joy.oy,52,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.fillStyle="#ffffff55";
+    const len=Math.hypot(B.joy.dx,B.joy.dy),m=len>52?52/len:1;
+    ctx.arc(B.joy.ox+B.joy.dx*m,B.joy.oy+B.joy.dy*m,24,0,6.29);ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* input */
+cv.addEventListener("pointerdown",e=>{
+  if(!B||B.paused||B.over)return;
+  B.joy={active:true,id:e.pointerId,ox:e.clientX,oy:e.clientY,dx:0,dy:0};
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove",e=>{
+  if(B&&B.joy.active&&e.pointerId===B.joy.id){B.joy.dx=e.clientX-B.joy.ox;B.joy.dy=e.clientY-B.joy.oy}
+});
+const endJoy=e=>{if(B&&e.pointerId===B.joy.id)B.joy.active=false};
+cv.addEventListener("pointerup",endJoy);cv.addEventListener("pointercancel",endJoy);
+function dash(){
+  if(!B||B.paused||B.over)return;
+  const p=B.p;if(p.dashCd>0)return;
+  p.dashT=.22;p.dashCd=1.6;p.invuln=Math.max(p.invuln,.3);
+}
+$("#dashBtn").addEventListener("pointerdown",e=>{e.preventDefault();dash()});
+addEventListener("keydown",e=>{
+  if(!B)return;const k=e.key.toLowerCase();
+  if(k==="arrowleft"||k==="a")B.keys.left=true;
+  if(k==="arrowright"||k==="d")B.keys.right=true;
+  if(k==="arrowup"||k==="w")B.keys.up=true;
+  if(k==="arrowdown"||k==="s")B.keys.down=true;
+  if(k===" "){e.preventDefault();dash()}
+});
+addEventListener("keyup",e=>{
+  if(!B)return;const k=e.key.toLowerCase();
+  if(k==="arrowleft"||k==="a")B.keys.left=false;
+  if(k==="arrowright"||k==="d")B.keys.right=false;
+  if(k==="arrowup"||k==="w")B.keys.up=false;
+  if(k==="arrowdown"||k==="s")B.keys.down=false;
+});
+
+/* results */
+function finishBattle(clear){
+  B.over=true;cancelAnimationFrame(raf);
+  const info=B.info;
+  let coins=B.coinsGot,dia=0,first=false;
+  if(clear){
+    coins+=info.coins;dia+=info.diamonds;
+    if(!S.cleared[info.n]){first=true;dia+=info.firstDia;S.cleared[info.n]=true}
+    if(info.n>=S.unlocked&&info.n<MAX_STAGE)S.unlocked=info.n+1;
+    if(info.n<MAX_STAGE)S.selected=info.n+1;
+  }
+  S.coins+=coins;S.diamonds+=dia;save();renderHome();
+  $("#resultTitle").textContent=clear?"🎉 ステージクリア！":"💀 やられた…";
+  $("#resultTxt").innerHTML=clear
+    ?`ステージ${info.n} 制覇！ 倒した敵 ${B.kills}体${first?'<br><span style="color:var(--gold)">初回クリアボーナス 💎+'+info.firstDia+'</span>':""}${info.n<MAX_STAGE?"<br>次のステージが解放されたよ！":"<br>全ステージ制覇！すごい！"}`
+    :`ステージ${info.n}で倒れた（倒した敵 ${B.kills}体）。<br>コインで強化するか、ガチャで装備を強くして再挑戦しよう。`;
+  $("#resCoins").textContent=fmt(coins);$("#resDia").textContent=fmt(dia);
+  const main=$("#resultMain"),sub=$("#resultSub");
+  main.textContent=clear&&info.n<MAX_STAGE?"▶ 次のステージへ":"ホームへ";
+  main.onclick=()=>{closeBattle();if(clear&&info.n<MAX_STAGE)startBattle()};
+  sub.style.display="block";
+  sub.textContent=clear?"🎰 ガチャを引く":"⬆️ 強化してから再挑戦";
+  sub.onclick=()=>{closeBattle();openPanel(clear?"gacha":"upgrade")};
+  $("#resultOverlay").classList.add("open");
+  updateHud();
+}
+function onClear(){setTimeout(()=>{if(B&&!B.over)finishBattle(true)},650);B.paused=true}
+function onDeath(){
+  B.paused=true;burst(B.p.x,B.p.y,"#ff5d8f",30);draw();
+  if(!B.revived&&S.diamonds>=10){
+    $("#resultTitle").textContent="💀 やられた…";
+    $("#resultTxt").innerHTML=`💎10 でHP半分で復活できるよ（所持 💎${fmt(S.diamonds)}）。<br>復活は1ステージに1回だけ。`;
+    $("#resCoins").textContent=fmt(B.coinsGot);$("#resDia").textContent="0";
+    const main=$("#resultMain"),sub=$("#resultSub");
+    main.textContent="💎10 で復活する";
+    main.onclick=()=>{
+      S.diamonds-=10;save();renderHome();
+      B.revived=true;B.p.hp=B.p.maxHp*.5;B.p.invuln=2;
+      B.enemies=B.enemies.filter(e=>e.boss);
+      $("#resultOverlay").classList.remove("open");B.paused=false;lastT=performance.now();
+    };
+    sub.style.display="block";sub.textContent="あきらめる";
+    sub.onclick=()=>finishBattle(false);
+    $("#resultOverlay").classList.add("open");
+  }else finishBattle(false);
+}
+function closeBattle(){
+  $("#battle").classList.remove("open");
+  $("#resultOverlay").classList.remove("open");$("#levelOverlay").classList.remove("open");
+  cancelAnimationFrame(raf);B=null;renderHome();
+}
+$("#quitBtn").onclick=()=>{if(B&&!B.over)finishBattle(false)};
+</script>
+</body>
+</html>
